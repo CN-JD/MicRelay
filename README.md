@@ -7,7 +7,7 @@
 1. 从 [Releases](https://github.com/CN-JD/MicRelay/releases) 下载 MicRelay.apk 和 MicRelay.exe，或按下方说明编译。
 2. 电脑安装 [VB-CABLE](https://vb-audio.com/Cable/) 并重启。Windows 默认输入选 **CABLE Output**，输出保留耳机。
 3. 打开手机端，把显示的 Wi-Fi 地址输入电脑接收器。确认两端配对码完全一致，再允许录音。
-4. 保持手机应用在前台。手机端可静音，电脑端可调整增益。锁屏或切到后台会断开。
+4. 保持手机应用在前台。手机端可静音，电脑端可调整增益。Android 1.1 支持点击「黑屏省电」后继续传音，双击屏幕即可恢复。锁屏或切到后台会断开。
 
 [详细说明与故障排查](docs/使用说明.md)
 

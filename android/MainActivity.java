@@ -21,7 +21,12 @@ public class MainActivity extends Activity {
     final int ink=0xff132d38, dim=0xff506674, green=0xff006d60, white=0xffffffff;
     LinearLayout page, card;
     TextView title, address, code, hint, meterText;
-    Button act, end;
+    Button act, end, dimButton;
+    View curtain;
+    ScrollView root;
+    volatile boolean dark;
+    float previousBrightness;
+    int previousUi;
     Level meter;
     volatile Session session;
     int phase;
@@ -57,7 +62,7 @@ public class MainActivity extends Activity {
     }
     public void onCreate(Bundle saved){
         super.onCreate(saved);
-        ScrollView root=new ScrollView(this);root.setFitsSystemWindows(true);
+        root=new ScrollView(this);root.setFitsSystemWindows(true);
         page=new LinearLayout(this);page.setOrientation(LinearLayout.VERTICAL);
         page.setPadding(dp(24),dp(26),dp(24),dp(26));root.addView(page);
         label(page,"随声麦    /    ANDROID",14,green,4,true);
@@ -72,16 +77,69 @@ public class MainActivity extends Activity {
         meterText=label(card,"麦克风关闭",13,dim,10,false);
         hint=label(page,"",15,dim,18,false);hint.setMinLines(2);hint.setLineSpacing(dp(3),1);
         act=button();act.setTextColor(white);act.setBackground(box(green,17));
+        dimButton=button();dimButton.setText("黑屏省电  ·  双击恢复");
+        dimButton.setTextColor(white);dimButton.setBackground(box(ink,17));
+        dimButton.setOnClickListener(v->blackout(true));
         end=button();end.setText("断开连接");end.setTextColor(ink);end.setBackground(box(0xffdfe9ee,17));
         label(page,"仅前台使用  ·  切到后台或锁屏将断开",13,dim,20,false);
         act.setOnClickListener(v->action());
         end.setOnClickListener(v->finishSession("已断开。点击下方按钮重新连接。"));
-        setContentView(root); start();
+        setContentView(root);
+        curtain=new View(this);
+        curtain.setBackgroundColor(Color.BLACK);
+        curtain.setVisibility(View.GONE);
+        curtain.setContentDescription("黑屏省电中，双击恢复显示");
+        curtain.setOnClickListener(v->blackout(false));
+        GestureDetector taps=new GestureDetector(this,new GestureDetector.SimpleOnGestureListener(){
+            public boolean onDown(MotionEvent e){return true;}
+            public boolean onDoubleTapEvent(MotionEvent e){
+                if(e.getActionMasked()==MotionEvent.ACTION_UP)curtain.performClick();
+                return true;
+            }
+        });
+        curtain.setOnTouchListener((v,e)->{taps.onTouchEvent(e);return true;});
+        addContentView(curtain,new ViewGroup.LayoutParams(-1,-1));
+        start();
+    }
+    void blackout(boolean enabled){
+        if(dark==enabled || (enabled && phase!=4 && phase!=5))return;
+        dark=enabled;
+        Window window=getWindow();
+        WindowManager.LayoutParams p=window.getAttributes();
+        View decor=window.getDecorView();
+        if(enabled){
+            previousBrightness=p.screenBrightness;
+            previousUi=decor.getSystemUiVisibility();
+        }
+        curtain.setVisibility(enabled?View.VISIBLE:View.GONE);
+        root.setVisibility(enabled?View.INVISIBLE:View.VISIBLE);
+        // Keep the display awake. Only dim this Activity, never change system settings.
+        p.screenBrightness=enabled?0.01f:previousBrightness;
+        window.setAttributes(p);
+        if(android.os.Build.VERSION.SDK_INT>=30){
+            WindowInsetsController bars=window.getInsetsController();
+            if(bars!=null){
+                if(enabled){
+                    bars.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                    bars.hide(WindowInsets.Type.systemBars());
+                }else{
+                    bars.show(WindowInsets.Type.systemBars());
+                    bars.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_DEFAULT);
+                }
+            }
+        }else{
+            decor.setSystemUiVisibility(enabled?View.SYSTEM_UI_FLAG_FULLSCREEN
+                | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY:previousUi);
+        }
+    }
+    @Override public void onBackPressed(){
+        if(dark)blackout(false);else super.onBackPressed();
     }
     void screen(int n,String t,String help,String caption){
         phase=n;title.setText(t);hint.setText(help);
         act.setText(caption);act.setVisibility(caption.isEmpty()?View.GONE:View.VISIBLE);
         end.setVisibility(n==0?View.GONE:View.VISIBLE);
+        dimButton.setVisibility(n==4||n==5?View.VISIBLE:View.GONE);
         meter.peak(-1);meterText.setText(n==4?"实时音量":n==5?"已静音":"麦克风关闭");
     }
     void start(){
@@ -91,6 +149,7 @@ public class MainActivity extends Activity {
         Session s=new Session();session=s;s.start();
     }
     void finishSession(String msg){
+        blackout(false);
         Session s=session;session=null;
         if(s!=null)s.cancel();
         getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -225,7 +284,7 @@ public class MainActivity extends Activity {
                             if(got!=640)throw new IOException();
                             if(mute||closed)break;
                             out.write(frame);
-                            if(++ticks%4==0){
+                            if(!dark && ++ticks%4==0){
                                 int peak=0;
                                 for(int i=1;i<641;i+=2)peak=Math.max(peak,Math.abs((frame[i]&255)|(frame[i+1]<<8)));
                                 final int value=peak;ui(()->{if(phase==4)meter.peak(value);});
