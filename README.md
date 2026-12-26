@@ -4,12 +4,12 @@
 
 ## 快速开始
 
-1. 从 [Releases](https://github.com/CN-JD/MicRelay/releases) 下载 MicRelay.apk 和 MicRelay.exe，或按下方说明编译。
-2. 电脑安装 [VB-CABLE](https://vb-audio.com/Cable/) 并重启。Windows 默认输入选 **CABLE Output**，输出保留耳机。
-3. 打开手机端，把显示的 Wi-Fi 地址输入电脑接收器。确认两端配对码完全一致，再允许录音。
-4. 保持手机应用在前台。手机端可静音，电脑端可调整增益。Android 1.1 支持点击「黑屏省电」后继续传音，双击屏幕即可恢复。锁屏或切到后台会断开。
+1. **Android 8.0 及以上手机**　[下载并安装随声麦 APK](https://github.com/CN-JD/MicRelay/releases/download/v1.1/MicRelay-1.1.apk)。
+2. **Windows x64 电脑**　首次使用先安装 [VB-CABLE](https://vb-audio.com/Cable/) 并重启，再[下载 Windows 接收器](https://github.com/CN-JD/MicRelay/releases/download/v1.0/MicRelay.exe)，双击 EXE 直接运行。系统输入选 **CABLE Output**，输出保留耳机或扬声器。
+3. **配对**　两端接入同一局域网。打开手机应用，把手机显示的 Wi-Fi 地址输入电脑，点击「连接手机」。确认配对码一致后，在电脑确认接收，在手机开启麦克风。
+4. **传音**　手机应用需保持在前台。点「黑屏省电」可继续传音，双击恢复显示。锁屏或切到后台会断开。
 
-[详细说明与故障排查](docs/使用说明.md)
+[详细说明与故障排查](docs/使用说明.md) · [全部版本](https://github.com/CN-JD/MicRelay/releases)
 
 ## 从源码构建
 
