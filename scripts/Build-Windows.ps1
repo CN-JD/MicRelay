@@ -1,3 +1,4 @@
+param([switch]$WithOpus,[switch]$TcpOnly,[string]$Rustc="rustc")
 $ErrorActionPreference='Stop'
 $wpf="$env:windir\Microsoft.NET\Framework64\v4.0.30319\WPF"
 $bin=Join-Path (Split-Path $PSScriptRoot) 'build'
@@ -26,5 +27,18 @@ $icon.Dispose()
 $bmp.Dispose()
 $pen.Dispose()
 $brush.Dispose()
-& "$wpf\..\csc.exe" /nologo /target:winexe /optimize+ /platform:x64 /codepage:65001 "/win32icon:$bin\mic.ico" "/r:$wpf\WindowsBase.dll" "/r:$wpf\PresentationCore.dll" "/r:$wpf\PresentationFramework.dll" /r:System.Xaml.dll "/resource:$PSScriptRoot\..\windows\Window.xaml,window" "/out:$bin\MicRelay.exe" "$PSScriptRoot\..\windows\Link.cs" "$PSScriptRoot\..\windows\Receiver.cs"
+$resources=@("/resource:$PSScriptRoot\..\windows\Window.xaml,window",
+             "/resource:$PSScriptRoot\..\licenses\WrenAudio-MIT.txt,WrenAudio-MIT.txt")
+if(!$TcpOnly){
+    if($Rustc -eq "rustc" -and (Test-Path "$bin\tmp\rust\bin\rustc.exe")){$Rustc="$bin\tmp\rust\bin\rustc.exe"}
+    & $Rustc --edition=2021 --crate-type=cdylib -C opt-level=3 -C panic=abort -C strip=symbols "$PSScriptRoot\..\native\media.rs" -o "$bin\media.dll"
+    if($LASTEXITCODE -ne 0){throw 'Rust media build failed. Install Rust x64 or pass -TcpOnly.'}
+    $resources+="/resource:$bin\media.dll,media.dll"
+}
+if($WithOpus){
+    $resources+="/resource:$bin\codecs\win-x64\micopus.dll,micopus.dll"
+    $resources+="/resource:$PSScriptRoot\..\licenses\Opus.txt,Opus.txt"
+}
+$sources=(Get-ChildItem -LiteralPath "$PSScriptRoot\..\windows" -Filter '*.cs' -File).FullName
+& "$wpf\..\csc.exe" /nologo /target:winexe /optimize+ /platform:x64 /codepage:65001 "/win32icon:$bin\mic.ico" "/r:$wpf\WindowsBase.dll" "/r:$wpf\PresentationCore.dll" "/r:$wpf\PresentationFramework.dll" /r:System.Xaml.dll /r:System.Security.dll @resources "/out:$bin\MicRelay.exe" @sources
 if($LASTEXITCODE -ne 0){throw 'Compile failed'}

@@ -16,3 +16,5 @@ adbkey*
 last-ip.txt
 .vs/
 .idea/
+__pycache__/
+*.pyc
